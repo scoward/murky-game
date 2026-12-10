@@ -1,6 +1,6 @@
 # Murky
 
-A small, atmospheric third person town exploration prototype built in C++17 with raylib. The scene is assembled from simple 3D shapes so the project stays easy to understand and extend: a dim main street, branching lanes, warm street lamps, dark timbered buildings, and a ring of trees around town.
+A small, atmospheric third person town exploration prototype built in C++17 with raylib. The scene uses an original, chunky low-poly fantasy MMO look: richly colored timber-and-plaster houses, peaked roofs, oversized trees, a chapel landmark, warm lanterns, and a dusky sky.
 
 ## Requirements
 
@@ -10,23 +10,33 @@ A small, atmospheric third person town exploration prototype built in C++17 with
 
 ## Build and run
 
-From the project directory:
+From the project directory, use the Makefile shortcuts:
+
+```sh
+make            # configure and build
+make run        # build and launch
+make clean      # remove generated build files
+```
+
+The first configure fetches raylib 5.5, so it needs Git and an internet connection. Later builds reuse that checkout without contacting GitHub. `make clean` removes the `build/` folder, including the fetched dependency. To use CMake directly instead of Make:
 
 ```sh
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build --config Release
-./build/murky_game
 ```
 
-On Windows, run `build\Release\murky_game.exe` after building with a multi-configuration generator. On macOS or Linux, the executable is `build/murky_game`.
+On Windows, the executable is `build\\Release\\murky_game.exe` with a multi-configuration generator. On macOS or Linux, it is `build/murky_game`.
 
 ## Controls
 
-- **WASD**: walk
-- **Mouse**: orbit the third person camera
-- **Mouse wheel**: zoom
+- **WASD**: walk and strafe
+- **Hold left mouse and drag**: orbit the third person camera
+- **Hold right mouse and drag**: turn the character and camera together
+- **Q / E**: turn left or right
+- **V**: toggle first person / third person
+- **Mouse wheel**: zoom in or out in third person
 - **Left Shift**: move faster
 - **Tab**: show or hide the field notes
 - **Esc**: quit
 
-The cursor is captured for camera control. This is a scene and movement scaffold, with original placeholder geometry and no game assets. It does not include story, dialogue, combat, or investigation systems yet.
+The cursor is captured for camera control. In first person, mouse movement looks around and the character follows the view. This is a scene and movement scaffold, with original placeholder geometry and no game assets. It does not include story, dialogue, combat, or investigation systems yet.

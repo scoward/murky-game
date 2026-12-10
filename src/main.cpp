@@ -19,6 +19,7 @@ struct Building {
     Vector3 size;
     Color wall;
     Color roof;
+    bool chapel = false;
 };
 
 struct Lamp { Vector3 pos; };
@@ -31,22 +32,54 @@ Color Mul(Color c, unsigned char m) {
 void DrawBuilding(const Building& b) {
     const float wallH = b.size.y * 0.72f;
     const float roofH = b.size.y - wallH;
+    const float halfW = b.size.x*0.53f;
+    const float front = b.pos.z + b.size.z*0.5f;
+    const float back = b.pos.z - b.size.z*0.5f;
+    const float peakY = wallH + roofH*0.9f;
     DrawCube({b.pos.x, wallH/2, b.pos.z}, b.size.x, wallH, b.size.z, b.wall);
-    DrawCube({b.pos.x, wallH + roofH/2, b.pos.z}, b.size.x*1.12f, roofH, b.size.z*1.12f, b.roof);
-    // Warm, dim windows establish the town's lonely late-night mood.
-    const float front = b.pos.z + b.size.z/2 + 0.012f;
+
+    // Triangular gables and two broad roof planes give the buildings a chunky,
+    // hand-painted fantasy silhouette instead of a stack of plain boxes.
+    DrawTriangle3D({b.pos.x-halfW,wallH,front},{b.pos.x,peakY,front},{b.pos.x+halfW,wallH,front},Mul(b.wall,205));
+    DrawTriangle3D({b.pos.x+halfW,wallH,back},{b.pos.x,peakY,back},{b.pos.x-halfW,wallH,back},Mul(b.wall,205));
+    const Vector3 lf{b.pos.x-halfW,wallH,front-0.25f}, rf{b.pos.x+halfW,wallH,front-0.25f};
+    const Vector3 lb{b.pos.x-halfW,wallH,back+0.25f}, rb{b.pos.x+halfW,wallH,back+0.25f};
+    const Vector3 pf{b.pos.x,peakY,front-0.25f}, pb{b.pos.x,peakY,back+0.25f};
+    DrawTriangle3D(lf,pf,pb,b.roof); DrawTriangle3D(lf,pb,lb,Mul(b.roof,220));
+    DrawTriangle3D(pf,rf,rb,Mul(b.roof,220)); DrawTriangle3D(pf,rb,pb,b.roof);
+    DrawCube({b.pos.x,0.18f,front+0.04f},b.size.x+0.18f,0.28f,0.16f,Color{105,72,48,255});
+    // Exposed timber beams, bright window trim, and a stout front door.
+    for (float x : {-halfW*0.82f,0.0f,halfW*0.82f}) {
+        DrawCube({b.pos.x+x,wallH*0.5f,front+0.035f},0.19f,wallH,0.10f,Color{78,48,38,255});
+    }
+    DrawCube({b.pos.x,wallH*0.55f,front+0.04f},b.size.x*0.92f,0.15f,0.11f,Color{78,48,38,255});
+    const Color pane = (static_cast<int>(std::abs(b.pos.x*3+b.pos.z))%3==0)
+        ? Color{246,183,91,255} : Color{77,112,119,255};
     for (int i = -1; i <= 1; ++i) {
         if (std::abs(i) > (b.size.x > 8 ? 1 : 0)) continue;
-        DrawCube({b.pos.x + i*2.2f, wallH*0.56f, front}, 0.9f, 1.0f, 0.035f,
-                 (i == 0 && ((int)(b.pos.x*3) % 3 == 0)) ? Color{184,132,77,255} : Color{49,57,61,255});
+        const float wx=b.pos.x+i*2.2f;
+        DrawCube({wx,wallH*0.55f,front+0.055f},1.12f,1.3f,0.12f,Color{93,54,39,255});
+        DrawCube({wx,wallH*0.55f,front+0.125f},0.78f,0.94f,0.045f,pane);
+        DrawCube({wx,wallH*0.55f,front+0.16f},0.08f,1.0f,0.04f,Color{101,65,45,255});
     }
-    DrawCube({b.pos.x, 1.05f, b.pos.z - b.size.z/2 - 0.015f}, 1.15f, 2.1f, 0.04f, Color{37,35,33,255});
+    DrawCube({b.pos.x, 1.0f, front+0.09f}, 1.25f, 2.0f, 0.14f, Color{81,49,37,255});
+    DrawSphere({b.pos.x+0.39f,0.96f,front+0.18f},0.07f,Color{227,170,75,255});
+    if (b.chapel) {
+        DrawCube({b.pos.x,wallH+1.8f,back-0.3f},2.7f,3.8f,2.7f,Color{95,83,66,255});
+        DrawCylinder({b.pos.x,wallH+4.35f,back-0.3f},0.0f,1.9f,2.2f,4,Color{87,52,45,255});
+        DrawCube({b.pos.x,wallH+2.0f,back-1.68f},0.22f,1.4f,0.08f,Color{247,188,95,255});
+        DrawCube({b.pos.x,wallH+2.0f,back-1.7f},0.9f,0.18f,0.08f,Color{247,188,95,255});
+        DrawCube({b.pos.x,wallH+5.75f,back-0.3f},0.16f,1.2f,0.16f,Color{210,174,112,255});
+        DrawCube({b.pos.x,wallH+5.85f,back-0.3f},0.75f,0.16f,0.16f,Color{210,174,112,255});
+    }
 }
 
 void DrawTree(Vector3 p, float scale) {
-    DrawCylinder({p.x,p.y+1.0f*scale,p.z}, 0.22f*scale, 0.34f*scale, 2.0f*scale, 7, Color{51,43,38,255});
-    DrawSphere({p.x,p.y+2.5f*scale,p.z}, 1.25f*scale, Color{32,47,43,255});
-    DrawSphere({p.x-0.65f*scale,p.y+2.0f*scale,p.z+0.08f*scale}, 0.85f*scale, Color{36,51,45,255});
+    DrawCylinder({p.x,p.y+1.0f*scale,p.z}, 0.28f*scale, 0.43f*scale, 2.0f*scale, 7, Color{111,70,48,255});
+    DrawCylinderEx({p.x,p.y+1.4f*scale,p.z},{p.x-1.0f*scale,p.y+2.5f*scale,p.z+0.15f*scale},0.21f*scale,0.12f*scale,6,Color{105,68,47,255});
+    DrawSphereEx({p.x,p.y+2.8f*scale,p.z},1.45f*scale,5,6,Color{46,100,70,255});
+    DrawSphereEx({p.x-0.82f*scale,p.y+2.35f*scale,p.z+0.12f*scale},0.98f*scale,5,6,Color{63,119,75,255});
+    DrawSphereEx({p.x+0.78f*scale,p.y+2.5f*scale,p.z-0.1f*scale},0.92f*scale,5,6,Color{52,107,75,255});
 }
 
 void DrawLamp(const Lamp& l) {
@@ -57,11 +90,16 @@ void DrawLamp(const Lamp& l) {
 
 void DrawPlayer(Vector3 p, float yaw) {
     const Vector3 forward{std::sin(yaw), 0.0f, std::cos(yaw)};
-    const Vector3 torso = Vector3Add(p, {0,1.15f,0});
-    DrawCube(torso,0.72f,1.05f,0.42f,Color{43,49,51,255});
-    DrawSphere(Vector3Add(p,{0,1.9f,0}),0.31f,Color{108,92,76,255});
-    DrawCube(Vector3Add(p,Vector3Scale(forward,0.58f)),0.12f,0.13f,0.12f,Color{196,149,84,255});
-    DrawCylinder(Vector3Add(p,{0,0.18f,0}),0.28f,0.34f,0.36f,8,Color{35,35,34,255});
+    const Vector3 torso = Vector3Add(p, {0,1.12f,0});
+    const Vector3 right{forward.z,0,-forward.x};
+    DrawCube(torso,0.76f,1.05f,0.48f,Color{83,54,47,255});
+    DrawCube(Vector3Add(p,{0,0.78f,0}),0.82f,0.2f,0.52f,Color{173,127,71,255});
+    DrawCube(Vector3Add(p,Vector3Add(Vector3Scale(forward,-0.34f),{0,1.15f,0})),0.2f,0.9f,0.18f,Color{117,67,47,255});
+    DrawSphere(Vector3Add(p,{0,1.91f,0}),0.32f,Color{195,146,103,255});
+    DrawSphere(Vector3Add(p,Vector3Add(Vector3Scale(forward,0.22f),{0,2.08f,0})),0.27f,Color{120,77,48,255});
+    DrawCylinderEx(Vector3Add(p,Vector3Add(Vector3Scale(right,-0.24f),{0,0.72f,0})),Vector3Add(p,Vector3Add(Vector3Scale(right,-0.33f),{0,0.08f,0})),0.15f,0.11f,6,Color{66,47,42,255});
+    DrawCylinderEx(Vector3Add(p,Vector3Add(Vector3Scale(right,0.24f),{0,0.72f,0})),Vector3Add(p,Vector3Add(Vector3Scale(right,0.33f),{0,0.08f,0})),0.15f,0.11f,6,Color{66,47,42,255});
+    DrawCube(Vector3Add(p,Vector3Scale(forward,0.48f)),0.08f,0.12f,0.08f,Color{246,184,83,255});
 }
 
 bool HitsBuilding(Vector3 p, const std::vector<Building>& buildings) {
@@ -82,8 +120,8 @@ int main() {
     DisableCursor();
 
     std::vector<Building> buildings;
-    const Color walls[] = {{76,68,59,255},{67,70,68,255},{81,68,57,255},{64,66,65,255}};
-    const Color roofs[] = {{42,42,42,255},{48,43,39,255},{38,43,43,255}};
+    const Color walls[] = {{151,112,73,255},{120,124,104,255},{157,105,75,255},{113,130,124,255}};
+    const Color roofs[] = {{91,55,47,255},{111,63,48,255},{68,79,77,255}};
     // Buildings border a central road, with short lanes branching into walkable blocks.
     const float rows[] = {-31,-21,-11,11,21,31};
     for (int r=0; r<6; ++r) {
@@ -96,7 +134,7 @@ int main() {
     }
     // A few landmarks give the player recognizable silhouettes to navigate by.
     buildings.push_back({{-28,0,-23},{10,7,11},Color{72,63,52,255},Color{44,40,37,255}}); // inn
-    buildings.push_back({{29,0,22},{9,6,9},Color{66,69,66,255},Color{41,44,42,255}}); // chapel
+    buildings.push_back({{29,0,22},{9,6,9},Color{133,128,103,255},Color{76,65,67,255},true}); // chapel
 
     std::vector<Lamp> lamps;
     for (int z=-36; z<=36; z+=12) lamps.push_back({{0,0,(float)z}});
@@ -113,9 +151,11 @@ int main() {
     }
 
     Vector3 player{0,0,5};
-    float yaw = PI;
+    float playerYaw = PI;
+    float cameraYaw = PI;
     float pitch = 0.22f;
     float cameraDistance = 6.5f;
+    bool firstPerson = false;
     Camera3D camera{};
     camera.up = {0,1,0}; camera.fovy = 55; camera.projection = CAMERA_PERSPECTIVE;
     bool showHelp = true;
@@ -123,13 +163,29 @@ int main() {
     while (!WindowShouldClose()) {
         const float dt = std::min(GetFrameTime(),0.05f);
         Vector2 md = GetMouseDelta();
-        yaw -= md.x*0.003f;
-        pitch = std::clamp(pitch-md.y*0.0025f,-0.12f,0.62f);
-        cameraDistance = std::clamp(cameraDistance-GetMouseWheelMove()*0.7f,3.5f,9.0f);
+        const bool leftDrag = IsMouseButtonDown(MOUSE_BUTTON_LEFT);
+        const bool rightDrag = IsMouseButtonDown(MOUSE_BUTTON_RIGHT);
+        if (IsKeyPressed(KEY_V)) {
+            firstPerson = !firstPerson;
+            if (firstPerson) playerYaw = cameraYaw;
+        }
+        if (firstPerson) {
+            cameraYaw -= md.x*0.003f;
+            playerYaw = cameraYaw;
+            pitch = std::clamp(pitch-md.y*0.0025f,-0.75f,0.75f);
+        } else if (leftDrag || rightDrag) {
+            cameraYaw -= md.x*0.003f;
+            pitch = std::clamp(pitch-md.y*0.0025f,-0.12f,0.62f);
+            if (rightDrag) playerYaw = cameraYaw;
+        }
+        if (!firstPerson) cameraDistance = std::clamp(cameraDistance-GetMouseWheelMove()*0.7f,3.5f,10.0f);
         if (IsKeyPressed(KEY_TAB)) showHelp = !showHelp;
 
-        Vector3 forward{std::sin(yaw),0,std::cos(yaw)};
-        Vector3 right{std::cos(yaw),0,-std::sin(yaw)};
+        const float turnSpeed = 2.2f*dt;
+        if (IsKeyDown(KEY_Q)) { playerYaw -= turnSpeed; cameraYaw -= turnSpeed; }
+        if (IsKeyDown(KEY_E)) { playerYaw += turnSpeed; cameraYaw += turnSpeed; }
+        Vector3 forward{std::sin(playerYaw),0,std::cos(playerYaw)};
+        Vector3 right{std::cos(playerYaw),0,-std::sin(playerYaw)};
         Vector3 wish{0,0,0};
         if (IsKeyDown(KEY_W)) wish = Vector3Add(wish,forward);
         if (IsKeyDown(KEY_S)) wish = Vector3Subtract(wish,forward);
@@ -146,56 +202,67 @@ int main() {
         player.x = std::clamp(player.x,-TownHalf,TownHalf);
         player.z = std::clamp(player.z,-TownHalf,TownHalf);
 
-        const float lookHeight = 1.25f;
-        Vector3 focus = Vector3Add(player,{0,lookHeight,0});
-        const float horizontal = cameraDistance*std::cos(pitch);
-        camera.position = Vector3Add(focus,{-std::sin(yaw)*horizontal,
-                                             cameraDistance*std::sin(pitch)+1.0f,
-                                             -std::cos(yaw)*horizontal});
-        camera.target = focus;
+        const Vector3 focus = Vector3Add(player,{0,1.35f,0});
+        if (firstPerson) {
+            camera.position = Vector3Add(player,{0,1.75f,0});
+            const Vector3 look{std::sin(cameraYaw)*std::cos(pitch),std::sin(pitch),std::cos(cameraYaw)*std::cos(pitch)};
+            camera.target = Vector3Add(camera.position,Vector3Scale(look,12.0f));
+        } else {
+            const float horizontal = cameraDistance*std::cos(pitch);
+            camera.position = Vector3Add(focus,{-std::sin(cameraYaw)*horizontal,
+                                                 cameraDistance*std::sin(pitch)+1.0f,
+                                                 -std::cos(cameraYaw)*horizontal});
+            camera.target = focus;
+        }
 
         BeginDrawing();
-        ClearBackground(Color{16,22,25,255});
+        ClearBackground(Color{27,31,50,255});
+        DrawRectangleGradientV(0,0,GetScreenWidth(),GetScreenHeight(),Color{24,29,49,255},Color{116,105,94,255});
         BeginMode3D(camera);
-        DrawPlane({0,-0.04f,0},{110,110},Color{37,43,41,255});
+        DrawPlane({0,-0.04f,0},{110,110},Color{81,96,65,255});
         // Road and branching lanes.
-        DrawCube({0,0.005f,0},7.0f,0.025f,100.0f,Color{35,38,39,255});
-        DrawCube({0,0.02f,0},0.08f,0.012f,100.0f,Color{75,69,57,255});
-        DrawCube({0,0.008f,-16},100,0.025f,4.2f,Color{34,37,38,255});
-        DrawCube({0,0.008f,16},100,0.025f,4.2f,Color{34,37,38,255});
+        DrawCube({0,0.005f,0},7.0f,0.025f,100.0f,Color{89,77,62,255});
+        DrawCube({0,0.02f,0},0.08f,0.012f,100.0f,Color{160,139,96,255});
+        DrawCube({0,0.008f,-16},100,0.025f,4.2f,Color{91,78,62,255});
+        DrawCube({0,0.008f,16},100,0.025f,4.2f,Color{91,78,62,255});
         for (int i=-5;i<=5;++i) {
             const float x=i*8.0f;
-            DrawCube({x,0.006f,-31},3.0f,0.025f,34.0f,Color{33,37,38,255});
-            DrawCube({x,0.006f,31},3.0f,0.025f,34.0f,Color{33,37,38,255});
+            DrawCube({x,0.006f,-31},3.0f,0.025f,34.0f,Color{89,77,62,255});
+            DrawCube({x,0.006f,31},3.0f,0.025f,34.0f,Color{89,77,62,255});
         }
         for (int i=-4;i<=4;++i) {
-            DrawCube({i*8.0f,0.025f,0},0.10f,0.012f,0.55f,Color{125,116,93,255});
+            DrawCube({i*8.0f,0.025f,0},0.10f,0.012f,0.55f,Color{196,168,111,255});
         }
         for (int x=-48;x<=48;x+=6) for (int z=-46;z<=46;z+=6) {
-            if (((x*13+z*7)%5)==0) DrawSphere({x*0.93f,0.005f,z*0.93f},0.12f,Color{63,68,62,255});
+            if (((x*13+z*7)%5)==0) DrawSphere({x*0.93f,0.005f,z*0.93f},0.12f,Color{117,130,74,255});
         }
         for (const auto& b:buildings) DrawBuilding(b);
         for (Vector3 p:trees) DrawTree(p,0.85f + (std::abs((int)(p.x+p.z))%4)*0.09f);
         for (const auto& l:lamps) DrawLamp(l);
-        DrawPlayer(player,yaw);
+        if (!firstPerson) DrawPlayer(player,playerYaw);
         EndMode3D();
 
         // Light, restrained UI: a small location label and controls for the prototype.
         DrawRectangleGradientV(0,0,GetScreenWidth(),130,Color{8,12,14,205},Color{8,12,14,0});
-        DrawText("DUSKWOOD COUNTY  /  11:47 PM",28,22,18,Color{191,170,133,235});
-        DrawText("MURKY",28,48,30,Color{224,220,205,245});
+        DrawText("DUSKWOOD COUNTY  /  11:47 PM",28,22,18,Color{239,194,119,255});
+        DrawText("MURKY",28,48,30,Color{249,228,184,255});
         DrawText("WALK THE TOWN",30,85,13,Color{151,163,160,220});
-        const char* prompt = "WASD move   Mouse look   Wheel camera   Shift run   Tab controls";
+        const char* prompt = "WASD move   Q/E turn   Hold right mouse to turn   V first person   Shift run   Tab notes";
         DrawText(prompt,26,GetScreenHeight()-34,16,Color{204,204,194,210});
-        DrawCircle(GetScreenWidth()/2,GetScreenHeight()/2,2,Color{216,197,162,170});
+        if (firstPerson) {
+            DrawLine(GetScreenWidth()/2-7,GetScreenHeight()/2,GetScreenWidth()/2+7,GetScreenHeight()/2,Color{245,221,172,230});
+            DrawLine(GetScreenWidth()/2,GetScreenHeight()/2-7,GetScreenWidth()/2,GetScreenHeight()/2+7,Color{245,221,172,230});
+        }
         if (showHelp) {
             const int bx=GetScreenWidth()-314, by=24;
-            DrawRectangle(bx,by,286,123,Color{13,18,20,205});
-            DrawRectangleLines(bx,by,286,123,Color{121,112,91,120});
-            DrawText("FIELD NOTES",bx+16,by+14,15,Color{207,181,133,245});
-            DrawText("WASD   walk",bx+16,by+42,14,Color{211,214,207,235});
-            DrawText("MOUSE   look around",bx+16,by+64,14,Color{211,214,207,235});
-            DrawText("SHIFT   move faster",bx+16,by+86,14,Color{211,214,207,235});
+            DrawRectangle(bx,by,286,167,Color{34,30,36,225});
+            DrawRectangleLines(bx,by,286,167,Color{183,133,78,230});
+            DrawText("FIELD NOTES",bx+16,by+14,15,Color{244,194,113,255});
+            DrawText("WASD   walk / strafe",bx+16,by+42,14,Color{231,221,201,245});
+            DrawText("Q / E   turn",bx+16,by+64,14,Color{231,221,201,245});
+            DrawText("RIGHT DRAG   turn & face",bx+16,by+86,14,Color{231,221,201,245});
+            DrawText("LEFT DRAG   orbit camera",bx+16,by+108,14,Color{231,221,201,245});
+            DrawText("V   toggle first person",bx+16,by+130,14,Color{231,221,201,245});
         }
         EndDrawing();
     }

@@ -6,11 +6,14 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
 include(FetchContent)
+set(FETCHCONTENT_QUIET FALSE)
+option(FETCHCONTENT_UPDATES_DISCONNECTED "Reuse downloaded dependencies without checking their remotes" ON)
 set(BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
 set(BUILD_GAMES OFF CACHE BOOL "" FORCE)
 FetchContent_Declare(raylib
     GIT_REPOSITORY https://github.com/raysan5/raylib.git
     GIT_TAG 5.5
+    GIT_PROGRESS TRUE
     GIT_SHALLOW TRUE)
 FetchContent_MakeAvailable(raylib)
 
