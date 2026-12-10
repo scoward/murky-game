@@ -19,6 +19,16 @@ FetchContent_MakeAvailable(raylib)
 
 add_executable(murky_game src/main.cpp)
 target_link_libraries(murky_game PRIVATE raylib)
+
+# Keep the executable launchable through CMake on every platform. Using the
+# target file generator expression handles Windows' .exe suffix and the
+# configuration subdirectories used by multi-config generators such as VS.
+add_custom_target(run
+    COMMAND $<TARGET_FILE:murky_game>
+    DEPENDS murky_game
+    WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}"
+    USES_TERMINAL)
+
 if(APPLE)
     target_link_libraries(murky_game PRIVATE "-framework IOKit" "-framework Cocoa" "-framework OpenGL")
 elseif(UNIX)

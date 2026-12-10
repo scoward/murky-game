@@ -10,6 +10,23 @@ A small, atmospheric third person town exploration prototype built in C++17 with
 
 ## Build and run
 
+### Windows (Visual Studio 2022)
+
+Install Visual Studio 2022 or the Visual Studio 2022 Build Tools with the
+**Desktop development with C++** workload, plus CMake 3.20+ and Git. Then run
+these commands from PowerShell in the project directory:
+
+```powershell
+cmake --preset windows-msvc
+cmake --build --preset windows-msvc-release
+cmake --build build/windows-msvc --target run --config Release
+```
+
+The preset uses the Visual Studio generator, so it finds MSVC even when
+`cl.exe` is not on the regular PowerShell `PATH`. The older `build/` directory
+may have been configured with a different generator; this preset uses its own
+build directory to avoid that cached configuration.
+
 From the project directory, use the Makefile shortcuts:
 
 ```sh
@@ -25,7 +42,10 @@ cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build --config Release
 ```
 
-On Windows, the executable is `build\\Release\\murky_game.exe` with a multi-configuration generator. On macOS or Linux, it is `build/murky_game`.
+On Windows, the executable is `build/windows-msvc/Release/murky_game.exe` when
+using the preset above. With a different multi-configuration build directory,
+it is under that directory's `Release/` folder. On macOS or Linux, it is
+`build/murky_game`.
 
 ## Controls
 
